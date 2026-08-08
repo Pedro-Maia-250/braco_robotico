@@ -10,18 +10,18 @@ import com.fazecast.jSerialComm.SerialPort;
 
 public class App {
 
-    private static final Botao a1 = new Botao(0);
-    private static final Botao a0 = new Botao(1);
-    private static final Botao b1 = new Botao(2);
-    private static final Botao b0 = new Botao(3);
-    private static final Botao c1 = new Botao(4);
-    private static final Botao c0 = new Botao(5);
-    private static final Botao d1 = new Botao(6);
-    private static final Botao d0 = new Botao(7);
-    private static final Botao especial = new Botao(8);
-    private static final Botao speed = new Botao(9);
+    private static final Botao a1 = new Botao(15);
+    private static final Botao a0 = new Botao(17);
+    private static final Botao b1 = new Botao(14);
+    private static final Botao b0 = new Botao(16);
+    private static final Botao c1 = new Botao(3);
+    private static final Botao c0 = new Botao(1);
+    private static final Botao d1 = new Botao(7);
+    private static final Botao d0 = new Botao(6);
+    private static final Botao especial = new Botao(13);
+    private static final Botao speed = new Botao(5);
 
-    private static final int BOTAO_SAIR = -1;
+    private static final int BOTAO_SAIR = 12;
 
     private static volatile boolean parar = false;
     
@@ -94,7 +94,7 @@ public class App {
                 processarBotao(botoes, especial, "E");
                 processarBotao(botoes, speed, "S");
 
-                //processarSaida(botoes);
+                processarSaida(botoes);
             }
 
             Thread.sleep(0);
@@ -120,7 +120,7 @@ public class App {
         }
     }
 
-    private static void processarSaida(ByteBuffer botoes) {
+    private static void processarSaida(ByteBuffer botoes) throws InterruptedException {
 
         if (botoes.limit() <= BOTAO_SAIR) {
             return;
@@ -129,6 +129,8 @@ public class App {
         boolean pressionado = botoes.get(BOTAO_SAIR) == GLFW.GLFW_PRESS;
 
         if (pressionado) {
+            filaEventos.add("stop");
+            Thread.sleep(500);
             parar = true;
         }
     }
