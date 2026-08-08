@@ -10,14 +10,18 @@ import com.fazecast.jSerialComm.SerialPort;
 
 public class App {
 
-    private static final int BOTAO_TIRO = 0;
-    private static final int BOTAO_ESQUERDA = 17;
-    private static final int BOTAO_DIREITA = 15;
-    private static final int BOTAO_SAIR = 13;
+    private static final Botao a1 = new Botao(0);
+    private static final Botao a0 = new Botao(1);
+    private static final Botao b1 = new Botao(2);
+    private static final Botao b0 = new Botao(3);
+    private static final Botao c1 = new Botao(4);
+    private static final Botao c0 = new Botao(5);
+    private static final Botao d1 = new Botao(6);
+    private static final Botao d0 = new Botao(7);
+    private static final Botao especial = new Botao(8);
+    private static final Botao speed = new Botao(9);
 
-    private static boolean tiro = false;
-    private static boolean esquerda = false;
-    private static boolean direita = false;
+    private static final int BOTAO_SAIR = -1;
 
     private static volatile boolean parar = false;
     
@@ -38,7 +42,7 @@ public class App {
 
         if (!porta.openPort()) {
             System.out.println("Erro ao abrir a porta!");
-            return;
+            //return;
         }
 
         if (!GLFW.glfwInit()) {
@@ -53,9 +57,8 @@ public class App {
 
                     String evento = filaEventos.take();
 
-                    String msg = evento + "\n";
-                    
-                    porta.writeBytes(msg.getBytes(), msg.length());
+                    //String msg = evento + "\n";
+                    //porta.writeBytes(msg.getBytes(), msg.length());
 
                     System.out.println(evento);
 
@@ -76,13 +79,25 @@ public class App {
 
             if (botoes != null) {
 
-                processarTiro(botoes);
-                processarEsquerda(botoes);
-                processarDireita(botoes);
-                processarSaida(botoes);
+                processarBotao(botoes, a0, "A0");
+                processarBotao(botoes, a1, "A1");
+
+                processarBotao(botoes, b0, "B0");
+                processarBotao(botoes, b1, "B1");
+
+                processarBotao(botoes, c0, "C0");
+                processarBotao(botoes, c1, "C1");
+
+                processarBotao(botoes, d0, "D0");
+                processarBotao(botoes, d1, "D1");
+
+                processarBotao(botoes, especial, "E");
+                processarBotao(botoes, speed, "S");
+
+                //processarSaida(botoes);
             }
 
-            Thread.sleep(1);
+            Thread.sleep(0);
         }
 
         processadorEventos.interrupt();
@@ -91,69 +106,17 @@ public class App {
         GLFW.glfwTerminate();
     }
 
-    private static void processarTiro(ByteBuffer botoes) throws InterruptedException {
-
-        if (botoes.limit() <= BOTAO_TIRO) {
-            return;
-        }
-
-        boolean pressionado = botoes.get(BOTAO_TIRO) == GLFW.GLFW_PRESS;
-
-        if (pressionado && !tiro) {
-
-            filaEventos.put("TIRO");
-
-            tiro = true;
-        }
-
-        if (!pressionado && tiro) {
-            tiro = false;
-        }
-    }
-
-    private static void processarEsquerda(ByteBuffer botoes) throws InterruptedException {
-
-        if (botoes.limit() <= BOTAO_ESQUERDA) {
-            return;
-        }
-
-        boolean pressionado = botoes.get(BOTAO_ESQUERDA) == GLFW.GLFW_PRESS;
-
-        if (pressionado && !esquerda) {
-
-            filaEventos.put("INICIAR_ESQUERDA");
-
-            esquerda = true;
-        }
-
-        if (!pressionado && esquerda) {
-
-            filaEventos.put("FINALIZAR_ESQUERDA");
-
-            esquerda = false;
-        }
-    }
-
-    private static void processarDireita(ByteBuffer botoes) throws InterruptedException {
-
-        if (botoes.limit() <= BOTAO_DIREITA) {
-            return;
-        }
-
-        boolean pressionado = botoes.get(BOTAO_DIREITA) == GLFW.GLFW_PRESS;
-
-        if (pressionado && !direita) {
-
-            filaEventos.put("INICIAR_DIREITA");
-
-            direita = true;
-        }
-
-        if (!pressionado && direita) {
-
-            filaEventos.put("FINALIZAR_DIREITA");
-
-            direita = false;
+    private static void processarBotao(ByteBuffer botoes, Botao botao, String evento){
+        
+        switch (botao.processar(botoes)) {
+            case Estado_botao.IGUAL:
+                break;
+            case Estado_botao.APERTADO:
+                    filaEventos.add(evento + "1");
+                break;
+            case Estado_botao.SOLTO:
+                    filaEventos.add(evento + "0");
+                break;
         }
     }
 
