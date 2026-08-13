@@ -1,12 +1,11 @@
 #include <Servo.h>
 
-// ===================== CONFIGURAÇÃO DOS SERVOS =====================
-
 Servo a;
 Servo b;
 Servo c;
 Servo d;
 
+// variavel que indica se a velocidade é a normal ou a rapida 0 para normal 1 para rapida
 bool speed = false;
 
 // Intervalo (ms) entre cada "passo" do movimento -> controla suavidade
