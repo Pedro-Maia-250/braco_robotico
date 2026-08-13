@@ -13,11 +13,9 @@ const unsigned long INTERVALO_MOVIMENTO = 20;
 
 // ===================== ESTADO DE CADA SERVO =====================
 
-// Direção do movimento: 0 = parado, 1 = incrementando (++), -1 = decrementando (--)
 struct EstadoServo {
   Servo* servo;
   int anguloAtual;
-  int direcao;       // -1, 0 ou 1
   bool movendoPos;   // true se comando "++" está ativo (a1x)
   bool movendoNeg;   // true se comando "--" está ativo (a0x... na verdade a0/1)
   int limiteInferior;
@@ -36,8 +34,9 @@ enum { SERVO_A = 0, SERVO_B = 1, SERVO_C = 2, SERVO_D = 3 };
 bool retornandoInicio = false;
 
 // ===================== BUFFER DE LEITURA SERIAL =====================
-
-String bufferSerial = "";
+// Tamanho igual ao buffer de RX padrão da UART do Arduino UNO (SERIAL_RX_BUFFER_SIZE)
+char bufferSerial[64];
+int posBufferSerial = 0;
 
 // ===================== TIMERS =====================
 
@@ -51,10 +50,10 @@ void setup() {
   c.attach(6);
   d.attach(9);
 
-  estados[SERVO_A] = { &a, 5, 0, false, false, 5, 175, 5, 5};
-  estados[SERVO_B] = { &b, 180, 0, false, false, 140, 180, 180, 4};
-  estados[SERVO_C] = { &c, 180, 0, false, false, 50, 180, 180, 4};
-  estados[SERVO_D] = { &d, 37, 0, false, false, 0, 37, 37, 2};
+  estados[SERVO_A] = { &a, 5, false, false, 5, 175, 5, 5};
+  estados[SERVO_B] = { &b, 180, false, false, 140, 180, 180, 4};
+  estados[SERVO_C] = { &c, 180, false, false, 50, 180, 180, 4};
+  estados[SERVO_D] = { &d, 37, false, false, 0, 37, 37, 2};
 
   for (int i = 0; i < 4; i++) {
     estados[i].servo->write(estados[i].anguloAtual);
@@ -89,44 +88,52 @@ void lerComandosSerial() {
     char c = Serial.read();
 
     if (c == '\n') {
-      bufferSerial.trim(); // remove \r e espaços residuais
-      if (bufferSerial.length() > 0) {
+      // remove \r residual, se houver, antes de fechar a string
+      if (posBufferSerial > 0 && bufferSerial[posBufferSerial - 1] == '\r') {
+        posBufferSerial--;
+      }
+      bufferSerial[posBufferSerial] = '\0';
+
+      if (posBufferSerial > 0) {
         processComando(bufferSerial);
       }
-      bufferSerial = "";
+      posBufferSerial = 0;
     } else {
-      bufferSerial += c;
+      if (posBufferSerial < (int)(sizeof(bufferSerial) - 1)) {
+        bufferSerial[posBufferSerial++] = c;
+      }
+      // se o buffer encher, os bytes excedentes são descartados até o próximo '\n'
     }
   }
 }
 
 // Interpreta um comando já isolado (sem \n) e atualiza o estado correspondente.
-void processComando(String cmd) {
+void processComando(char* cmd) {
 
   // Comando "parar" -> inicia retorno suave à posição inicial
-  if (cmd == "parar") {
+  if (strcmp(cmd, "parar") == 0) {
     iniciarRetornoInicio();
     return;
   }
 
   // Comando de velocidade
-  if (cmd == "s1") {
+  if (strcmp(cmd, "s1") == 0) {
     speed = true;
     return;
   }
-  if (cmd == "s0") {
+  if (strcmp(cmd, "s0") == 0) {
     speed = false;
     return;
   }
 
   // Comandos dos servos: formato <letra><dir><estado>, ex: a11, b01, c10, d00
-  if (cmd.length() != 3) {
+  if (strlen(cmd) != 3) {
     return; // comando inválido/ignorado
   }
 
-  char letra = cmd.charAt(0);
-  char direcaoChar = cmd.charAt(1);
-  char estadoChar = cmd.charAt(2);
+  char letra = cmd[0];
+  char direcaoChar = cmd[1];
+  char estadoChar = cmd[2];
 
   int indice;
   switch (letra) {
