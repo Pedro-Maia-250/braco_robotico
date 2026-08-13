@@ -7,28 +7,7 @@ Servo b;
 Servo c;
 Servo d;
 
-// Pinos dos servos (ajuste conforme sua ligação real)
-const int PIN_A = 3;
-const int PIN_B = 5;
-const int PIN_C = 6;
-const int PIN_D = 9;
-
-// Limites de ângulo (seus servos não aguentam 0-180 completo)
-const int LI = 5;    // Limite inferior
-const int LS = 250;  // Limite superior
-// OBS: servos comuns (SG90, MG90S, etc) só vão de 0 a 180 graus.
-// Se o seu for assim, o valor máximo real vai ser travado em 180
-// pela própria biblioteca Servo, mesmo que LS seja 250.
-// Ajuste esse valor se perceber que ele nunca passa de 180.
-
-// Posição inicial (para onde o braço volta no comando "parar")
-const int POS_INICIAL = 90;
-
-// Velocidade base e velocidade "turbo"
-const int SPEED_NORMAL = 3;
-const int SPEED_FAST = 6;
-
-int speedAtual = SPEED_NORMAL;
+bool speed = false;
 
 // Intervalo (ms) entre cada "passo" do movimento -> controla suavidade
 const unsigned long INTERVALO_MOVIMENTO = 20;
@@ -42,6 +21,10 @@ struct EstadoServo {
   int direcao;       // -1, 0 ou 1
   bool movendoPos;   // true se comando "++" está ativo (a1x)
   bool movendoNeg;   // true se comando "--" está ativo (a0x... na verdade a0/1)
+  int limiteInferior;
+  int limiteSuperior;
+  int posInicial;
+  int velocidade;
 };
 
 EstadoServo estados[4];
@@ -64,15 +47,15 @@ unsigned long ultimoMovimento = 0;
 // ===================== SETUP =====================
 
 void setup() {
-  a.attach(PIN_A);
-  b.attach(PIN_B);
-  c.attach(PIN_C);
-  d.attach(PIN_D);
+  a.attach(3);
+  b.attach(5);
+  c.attach(6);
+  d.attach(9);
 
-  estados[SERVO_A] = { &a, POS_INICIAL, 0, false, false };
-  estados[SERVO_B] = { &b, POS_INICIAL, 0, false, false };
-  estados[SERVO_C] = { &c, POS_INICIAL, 0, false, false };
-  estados[SERVO_D] = { &d, POS_INICIAL, 0, false, false };
+  estados[SERVO_A] = { &a, 5, 0, false, false, 5, 175, 5, 5};
+  estados[SERVO_B] = { &b, 180, 0, false, false, 140, 180, 180, 4};
+  estados[SERVO_C] = { &c, 180, 0, false, false, 50, 180, 180, 4};
+  estados[SERVO_D] = { &d, 37, 0, false, false, 0, 37, 37, 2};
 
   for (int i = 0; i < 4; i++) {
     estados[i].servo->write(estados[i].anguloAtual);
@@ -129,11 +112,11 @@ void processComando(String cmd) {
 
   // Comando de velocidade
   if (cmd == "s1") {
-    speedAtual = SPEED_FAST;
+    speed = true;
     return;
   }
   if (cmd == "s0") {
-    speedAtual = SPEED_NORMAL;
+    speed = false;
     return;
   }
 
@@ -173,7 +156,7 @@ void processComando(String cmd) {
 
 // ===================== CONTROLE DOS SERVOS =====================
 // Responsabilidade: dado o estado atual (movendoPos/movendoNeg) de cada servo,
-// calcular o próximo ângulo e escrever no servo, respeitando LI, LS e speed.
+// calcular o próximo ângulo e escrever no servo, respeitando limite inferior, limite superior e speed.
 
 void atualizarServos() {
   for (int i = 0; i < 4; i++) {
@@ -181,15 +164,15 @@ void atualizarServos() {
 
     int delta = 0;
     if (e.movendoPos && !e.movendoNeg) {
-      delta = speedAtual;
+      delta = speed ? e.velocidade * 2 : e.velocidade;
     } else if (e.movendoNeg && !e.movendoPos) {
-      delta = -speedAtual;
+      delta = speed ? -(e.velocidade * 2) : -(e.velocidade);
     }
     // se os dois estiverem ligados ao mesmo tempo (caso raro/erro), não move -> delta = 0
 
     if (delta != 0) {
       int novoAngulo = e.anguloAtual + delta;
-      novoAngulo = constrain(novoAngulo, LI, LS);
+      novoAngulo = constrain(novoAngulo, e.limiteInferior, e.limiteSuperior);
 
       if (novoAngulo != e.anguloAtual) {
         e.anguloAtual = novoAngulo;
@@ -215,18 +198,18 @@ void atualizarRetornoInicio() {
   bool todosChegaram = true;
 
   // Velocidade fixa e lenta para o retorno, independente do "speed" do usuário
-  const int passoRetorno = 1;
+  const int passoRetorno = 2;
 
   for (int i = 0; i < 4; i++) {
     EstadoServo &e = estados[i];
 
-    if (e.anguloAtual != POS_INICIAL) {
+    if (e.anguloAtual != e.posInicial) {
       todosChegaram = false;
 
-      if (e.anguloAtual < POS_INICIAL) {
-        e.anguloAtual = min(e.anguloAtual + passoRetorno, POS_INICIAL);
+      if (e.anguloAtual < e.posInicial) {
+        e.anguloAtual = min(e.anguloAtual + passoRetorno, e.posInicial);
       } else {
-        e.anguloAtual = max(e.anguloAtual - passoRetorno, POS_INICIAL);
+        e.anguloAtual = max(e.anguloAtual - passoRetorno, e.posInicial);
       }
 
       e.servo->write(e.anguloAtual);
