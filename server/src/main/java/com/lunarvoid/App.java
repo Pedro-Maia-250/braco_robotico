@@ -10,12 +10,12 @@ import com.fazecast.jSerialComm.SerialPort;
 
 public class App {
 
-    private static final Botao a1 = new Botao(15);
-    private static final Botao a0 = new Botao(17);
+    private static final Botao a1 = new Botao(17);
+    private static final Botao a0 = new Botao(15);
     private static final Botao b1 = new Botao(14);
     private static final Botao b0 = new Botao(16);
-    private static final Botao c1 = new Botao(3);
-    private static final Botao c0 = new Botao(1);
+    private static final Botao c1 = new Botao(1);
+    private static final Botao c0 = new Botao(3);
     private static final Botao d1 = new Botao(7);
     private static final Botao d0 = new Botao(6);
     private static final Botao especial = new Botao(13);
@@ -42,7 +42,9 @@ public class App {
 
         if (!porta.openPort()) {
             System.out.println("Erro ao abrir a porta!");
-            //return;
+            return;
+        }else{
+            System.out.println("porta aberta");
         }
 
         if (!GLFW.glfwInit()) {
@@ -57,8 +59,8 @@ public class App {
 
                     String evento = filaEventos.take();
 
-                    //String msg = evento + "\n";
-                    //porta.writeBytes(msg.getBytes(), msg.length());
+                    String msg = evento + "\n";
+                    porta.writeBytes(msg.getBytes(), msg.length());
 
                     System.out.println(evento);
 

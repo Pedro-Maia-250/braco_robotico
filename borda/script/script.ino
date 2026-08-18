@@ -50,10 +50,10 @@ void setup() {
   c.attach(6);
   d.attach(9);
 
-  estados[SERVO_A] = { &a, 5, false, false, 5, 175, 5, 5};
-  estados[SERVO_B] = { &b, 180, false, false, 140, 180, 180, 4};
-  estados[SERVO_C] = { &c, 180, false, false, 50, 180, 180, 4};
-  estados[SERVO_D] = { &d, 37, false, false, 0, 37, 37, 2};
+  estados[SERVO_A] = { &a, 5, false, false, 5, 175, 10, 4};
+  estados[SERVO_B] = { &b, 180, false, false, 140, 180, 170, 3};
+  estados[SERVO_C] = { &c, 180, false, false, 50, 180, 170, 3};
+  estados[SERVO_D] = { &d, 37, false, false, 0, 37, 30, 1};
 
   for (int i = 0; i < 4; i++) {
     estados[i].servo->write(estados[i].anguloAtual);
@@ -62,7 +62,6 @@ void setup() {
   Serial.begin(9600);
 }
 
-// ===================== LOOP PRINCIPAL =====================
 
 void loop() {
   lerComandosSerial();
@@ -110,18 +109,18 @@ void lerComandosSerial() {
 // Interpreta um comando já isolado (sem \n) e atualiza o estado correspondente.
 void processComando(char* cmd) {
 
-  // Comando "parar" -> inicia retorno suave à posição inicial
-  if (strcmp(cmd, "parar") == 0) {
+  // Comando "stop" -> inicia retorno suave à posição inicial
+  if (strcmp(cmd, "stop") == 0) {
     iniciarRetornoInicio();
     return;
   }
 
   // Comando de velocidade
-  if (strcmp(cmd, "s1") == 0) {
+  if (strcmp(cmd, "S1") == 0) {
     speed = true;
     return;
   }
-  if (strcmp(cmd, "s0") == 0) {
+  if (strcmp(cmd, "S0") == 0) {
     speed = false;
     return;
   }
@@ -137,10 +136,10 @@ void processComando(char* cmd) {
 
   int indice;
   switch (letra) {
-    case 'a': indice = SERVO_A; break;
-    case 'b': indice = SERVO_B; break;
-    case 'c': indice = SERVO_C; break;
-    case 'd': indice = SERVO_D; break;
+    case 'A': indice = SERVO_A; break;
+    case 'B': indice = SERVO_B; break;
+    case 'C': indice = SERVO_C; break;
+    case 'D': indice = SERVO_D; break;
     default: return; // letra inválida, ignora
   }
 
